@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
+const { listCategories } = require('../controllers/categoryController');
 
-router.get('/', (req, res) => res.send('list categories'));
+router.get('/', listCategories);
 
 module.exports = router;
