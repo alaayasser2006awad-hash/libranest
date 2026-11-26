@@ -1,8 +1,10 @@
 const express = require('express');
 const router = express.Router();
+const wishlist = require('../controllers/wishlistController');
+const { verifyToken } = require('../middleware/auth');
 
-router.get('/', (req, res) => res.send('my wishlist'));
-router.post('/', (req, res) => res.send('add to wishlist'));
-router.delete('/:bookId', (req, res) => res.send('remove from wishlist'));
+router.get('/', verifyToken, wishlist.getWishlist);
+router.post('/', verifyToken, wishlist.addToWishlist);
+router.delete('/:bookId', verifyToken, wishlist.removeFromWishlist);
 
 module.exports = router;

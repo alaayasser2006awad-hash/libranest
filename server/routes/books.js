@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const books = require('../controllers/bookController');
+const reviews = require('../controllers/reviewController');
 const { verifyToken, requireRole } = require('../middleware/auth');
 
 // Public
@@ -12,7 +13,7 @@ router.post('/', verifyToken, requireRole('librarian', 'admin'), books.createBoo
 router.put('/:id', verifyToken, requireRole('librarian', 'admin'), books.updateBook);
 router.delete('/:id', verifyToken, requireRole('librarian', 'admin'), books.deleteBook);
 
-// Any logged-in user (real logic comes in Phase 5)
-router.post('/:id/reviews', verifyToken, (req, res) => res.send('add review'));
+// Any logged-in user
+router.post('/:id/reviews', verifyToken, reviews.saveReview);
 
 module.exports = router;
