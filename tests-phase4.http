@@ -1,0 +1,327 @@
+@baseUrl = http://localhost:5000
+
+# ============================================================
+# PHASE 4 TESTS: loans, reservations, fines
+#
+# BEFORE EACH FULL RUN, reset the data in DBeaver:
+#   TRUNCATE fines, loans, reservations RESTART IDENTITY;
+#   UPDATE book_copies SET status = 'available';
+#
+# Run the tests IN ORDER, from top to bottom.
+# Book ids used: 7 = The Prophet (only 1 copy), 1 to 5 = other books
+# ============================================================
+
+# ---------- A. SETUP: accounts and tokens ----------
+
+### A1. Register member 2 (201 the first time, 409 later = fine)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "full_name": "Second Member",
+  "email": "member2@test.com",
+  "password": "Member1234"
+}
+
+### A2. Login as admin (acts as librarian)
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@libranest.com",
+  "password": "Admin@12345"
+}
+
+### A3. Login as member 1
+# @name loginMember
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "member@test.com",
+  "password": "Member1234"
+}
+
+### A4. Login as member 2
+# @name loginMember2
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "member2@test.com",
+  "password": "Member1234"
+}
+
+###
+@adminToken = {{loginAdmin.response.body.$.token}}
+@memberToken = {{loginMember.response.body.$.token}}
+@member2Token = {{loginMember2.response.body.$.token}}
+@prophetLoanId = {{borrowProphet.response.body.$.loan.id}}
+@loan1Id = {{borrowBook1.response.body.$.loan.id}}
+@fineId = {{myFines.response.body.$.fines[0].id}}
+
+# ---------- B. BORROWING ----------
+
+### B1. Book 7 before borrowing (expect available_copies = 1)
+GET {{baseUrl}}/api/books/7
+
+### B2. Borrow without logging in (expect 401)
+POST {{baseUrl}}/api/loans
+Content-Type: application/json
+
+{ "book_id": 7 }
+
+### B3. Borrow without book_id (expect 400)
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{}
+
+### B4. Member 1 borrows The Prophet (expect 201, due date in 14 days)
+# @name borrowProphet
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "book_id": 7 }
+
+### B5. Member 1 borrows the same book again (expect 409 already borrowing)
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "book_id": 7 }
+
+### B6. Member 2 tries to borrow it (expect 409 no copies available)
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{member2Token}}
+Content-Type: application/json
+
+{ "book_id": 7 }
+
+### B7. Book 7 now (expect available_copies = 0)
+GET {{baseUrl}}/api/books/7
+
+### B8. Member 1 active loans (expect 1 loan, status active)
+GET {{baseUrl}}/api/loans/my?status=active
+Authorization: Bearer {{memberToken}}
+
+# ---------- C. RESERVATIONS ----------
+
+### C1. Member 2 reserves The Prophet (expect 201, queue_position 1)
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{member2Token}}
+Content-Type: application/json
+
+{ "book_id": 7 }
+
+### C2. Member 2 reserves it again (expect 409)
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{member2Token}}
+Content-Type: application/json
+
+{ "book_id": 7 }
+
+### C3. Member 1 reserves a book he is borrowing (expect 409)
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "book_id": 7 }
+
+### C4. Reserve a book that has free copies (expect 409 borrow it directly)
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{member2Token}}
+Content-Type: application/json
+
+{ "book_id": 1 }
+
+### C5. Member 1 renews while someone reserved the book (expect 409)
+POST {{baseUrl}}/api/loans/{{prophetLoanId}}/renew
+Authorization: Bearer {{memberToken}}
+
+### C6. Member 2 sees the reservation (expect waiting, queue_position 1, ready_to_borrow false)
+GET {{baseUrl}}/api/reservations/my
+Authorization: Bearer {{member2Token}}
+
+# ---------- D. RETURN AND THE QUEUE ----------
+
+### D1. A member tries to return a book (expect 403)
+PUT {{baseUrl}}/api/loans/{{prophetLoanId}}/return
+Authorization: Bearer {{memberToken}}
+
+### D2. Librarian/admin returns it (expect 200, overdue_days 0, fine_amount 0, members_waiting 1)
+PUT {{baseUrl}}/api/loans/{{prophetLoanId}}/return
+Authorization: Bearer {{adminToken}}
+
+### D3. Return it again (expect 409 already returned)
+PUT {{baseUrl}}/api/loans/{{prophetLoanId}}/return
+Authorization: Bearer {{adminToken}}
+
+### D4. Member 2 checks the queue (expect ready_to_borrow true)
+GET {{baseUrl}}/api/reservations/my
+Authorization: Bearer {{member2Token}}
+
+### D5. Member 1 tries to jump the queue (expect 409 copies are held for the queue)
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "book_id": 7 }
+
+### D6. Member 2 borrows it (expect 201)
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{member2Token}}
+Content-Type: application/json
+
+{ "book_id": 7 }
+
+### D7. Member 2 reservations (expect status fulfilled)
+GET {{baseUrl}}/api/reservations/my
+Authorization: Bearer {{member2Token}}
+
+### D8. Staff view: all active loans (expect member 2's loan)
+GET {{baseUrl}}/api/loans?status=active
+Authorization: Bearer {{adminToken}}
+
+### D9. Staff view as a member (expect 403)
+GET {{baseUrl}}/api/loans
+Authorization: Bearer {{memberToken}}
+
+# ---------- E. RENEWAL ----------
+
+### E1. Member 1 borrows book 1 (expect 201)
+# @name borrowBook1
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "book_id": 1 }
+
+### E2. Renew it (expect 200, due date moved 7 days later)
+POST {{baseUrl}}/api/loans/{{loan1Id}}/renew
+Authorization: Bearer {{memberToken}}
+
+### E3. Renew again (expect 409 only once)
+POST {{baseUrl}}/api/loans/{{loan1Id}}/renew
+Authorization: Bearer {{memberToken}}
+
+### E4. Member 2 renews member 1's loan (expect 404)
+POST {{baseUrl}}/api/loans/{{loan1Id}}/renew
+Authorization: Bearer {{member2Token}}
+
+# ---------- F. LOAN LIMIT (maximum 3) ----------
+
+### F1. Member 1 borrows book 2 (expect 201)
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "book_id": 2 }
+
+### F2. Member 1 borrows book 3 (expect 201, that is 3 active loans)
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "book_id": 3 }
+
+### F3. Member 1 borrows book 4 (expect 409 limit reached)
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "book_id": 4 }
+
+# ---------- G. FINES ----------
+# STOP HERE. In DBeaver, make the book-1 loan 5 days late.
+# Replace 3 with the loan id you got in test E1 (look at {{loan1Id}} in the E1 response):
+#
+#   UPDATE loans SET due_date = CURRENT_DATE - 5 WHERE id = 3;
+#
+# Then continue with G1.
+
+### G1. Member 1 tries to borrow while a book is overdue (expect 409 overdue book)
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "book_id": 5 }
+
+### G2. Staff list of overdue loans (expect member 1, days_overdue 5)
+GET {{baseUrl}}/api/loans?status=overdue
+Authorization: Bearer {{adminToken}}
+
+### G3. Return the overdue book (expect overdue_days 5, fine_amount 2.5)
+PUT {{baseUrl}}/api/loans/{{loan1Id}}/return
+Authorization: Bearer {{adminToken}}
+
+### G4. Member 1 fines (expect 1 unpaid fine, total_unpaid 2.5)
+# @name myFines
+GET {{baseUrl}}/api/fines/my
+Authorization: Bearer {{memberToken}}
+
+### G5. Member 1 tries to borrow with an unpaid fine (expect 409 unpaid fines)
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "book_id": 5 }
+
+### G6. Staff list of unpaid fines (expect member 1's fine)
+GET {{baseUrl}}/api/fines?paid=false
+Authorization: Bearer {{adminToken}}
+
+### G7. A member tries to mark the fine paid (expect 403)
+PUT {{baseUrl}}/api/fines/{{fineId}}/pay
+Authorization: Bearer {{memberToken}}
+
+### G8. Staff marks the fine as paid (expect 200)
+PUT {{baseUrl}}/api/fines/{{fineId}}/pay
+Authorization: Bearer {{adminToken}}
+
+### G9. Mark it paid again (expect 409 already paid)
+PUT {{baseUrl}}/api/fines/{{fineId}}/pay
+Authorization: Bearer {{adminToken}}
+
+### G10. Member 1 fines now (expect is_paid true, total_unpaid 0)
+GET {{baseUrl}}/api/fines/my
+Authorization: Bearer {{memberToken}}
+
+### G11. Member 1 can borrow again (expect 201)
+POST {{baseUrl}}/api/loans
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "book_id": 5 }
+
+### G12. Member 1 loan history (expect returned loans with their fine info)
+GET {{baseUrl}}/api/loans/my?status=history
+Authorization: Bearer {{memberToken}}
+
+# ---------- H. CANCEL A RESERVATION ----------
+
+### H1. Member 1 reserves The Prophet (member 2 has it, expect 201)
+# @name reserveProphet
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "book_id": 7 }
+
+###
+@reservationId = {{reserveProphet.response.body.$.reservation.id}}
+
+### H2. Member 2 cancels member 1's reservation (expect 404)
+DELETE {{baseUrl}}/api/reservations/{{reservationId}}
+Authorization: Bearer {{member2Token}}
+
+### H3. Member 1 cancels his own reservation (expect 200)
+DELETE {{baseUrl}}/api/reservations/{{reservationId}}
+Authorization: Bearer {{memberToken}}
+
+### H4. Cancel it again (expect 404)
+DELETE {{baseUrl}}/api/reservations/{{reservationId}}
+Authorization: Bearer {{memberToken}}

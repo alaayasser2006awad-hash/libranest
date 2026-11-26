@@ -1,9 +1,17 @@
 const express = require('express');
 const router = express.Router();
+const loans = require('../controllers/loanController');
+const { verifyToken, requireRole } = require('../middleware/auth');
 
-router.post('/', (req, res) => res.send('borrow book'));
-router.get('/my', (req, res) => res.send('my loans'));
-router.put('/:id/return', (req, res) => res.send('return book'));
-router.post('/:id/renew', (req, res) => res.send('renew loan'));
+// Staff: see all loans (filter with ?status=active|overdue|history)
+router.get('/', verifyToken, requireRole('librarian', 'admin'), loans.listLoans);
+
+// Members
+router.get('/my', verifyToken, loans.myLoans);
+router.post('/', verifyToken, loans.borrowBook);
+router.post('/:id/renew', verifyToken, loans.renewLoan);
+
+// Staff: process a return and calculate the fine
+router.put('/:id/return', verifyToken, requireRole('librarian', 'admin'), loans.returnLoan);
 
 module.exports = router;
