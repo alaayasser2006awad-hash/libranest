@@ -5,6 +5,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Catalog from './pages/Catalog';
+import BookDetails from './pages/BookDetails';
 import ComingSoon from './pages/ComingSoon';
 import NotFound from './pages/NotFound';
 
@@ -20,9 +22,9 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
-          {/* Public pages (step 6B) */}
-          <Route path="/books" element={<ComingSoon title="Catalog" step="6B" />} />
-          <Route path="/books/:id" element={<ComingSoon title="Book details" step="6B" />} />
+          {/* Public pages */}
+          <Route path="/books" element={<Catalog />} />
+          <Route path="/books/:id" element={<BookDetails />} />
 
           {/* Member pages (step 6C) */}
           <Route

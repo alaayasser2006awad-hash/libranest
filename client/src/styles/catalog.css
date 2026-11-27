@@ -1,0 +1,282 @@
+/* ==========================================================
+   Catalog and book details (step 6B)
+   Uses the colors and fonts defined in theme.css
+   ========================================================== */
+
+.page-sub { color: var(--ink-soft); margin: 0; }
+
+/* ---------- Filters ---------- */
+
+.filters {
+  margin-bottom: 2rem;
+  padding: 1.25rem 1.25rem 1rem;
+  background: var(--cream-light);
+  border: 1px solid var(--cream-dark);
+  border-left: 4px solid var(--green-800);
+  border-radius: var(--radius);
+}
+
+.filters-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1.2fr 1fr 0.8fr;
+  gap: 0 1rem;
+}
+
+.filters-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.filters-buttons { display: flex; gap: 0.5rem; }
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.check input { width: 1.1rem; height: 1.1rem; accent-color: var(--green-800); }
+
+.result-count {
+  margin-bottom: 1.25rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- Shelf of books ---------- */
+
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 2.25rem 1.5rem;
+}
+
+.book-card { display: flex; flex-direction: column; align-items: flex-start; }
+
+.book-card-cover {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.75rem;
+  text-decoration: none;
+}
+
+.book-card-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+  line-height: 1.25;
+}
+
+.book-card-title a { color: var(--green-900); text-decoration: none; }
+.book-card-title a:hover { color: var(--burgundy); text-decoration: underline; }
+
+.book-card-meta {
+  margin: 0 0 0.2rem;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.book-card .badge { margin-top: 0.5rem; }
+
+/* The wooden ledge each book stands on */
+.ledge {
+  height: 12px;
+  margin: 0 -8px;
+  background: var(--wood);
+  border-top: 3px solid #5a4430;
+  box-shadow: 0 7px 8px -6px rgba(42, 33, 24, 0.55);
+}
+
+/* ---------- Covers ---------- */
+
+.cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 2px 4px 4px 2px;
+  box-shadow: inset 6px 0 0 rgba(0, 0, 0, 0.18);
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover-art {
+  padding: 1.4rem 1rem 1rem 1.4rem;
+  color: var(--cream-light);
+  border: 2px solid var(--gold);
+  outline: 2px solid transparent;
+}
+
+.cover-0 { background: var(--burgundy); }
+.cover-1 { background: var(--green-800); }
+.cover-2 { background: #3b3a63; }
+.cover-3 { background: var(--wood); }
+
+.cover-rule {
+  display: block;
+  width: 2.5rem;
+  height: 3px;
+  margin-bottom: 0.8rem;
+  background: var(--gold);
+}
+
+.cover-title {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.cover-author {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--gold);
+}
+
+.cover-large .cover-title,
+.cover-large.cover-art .cover-title { font-size: 1.7rem; }
+.cover-large .cover-author { font-size: 1rem; }
+
+/* ---------- Pagination ---------- */
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  margin: 3rem 0 3.5rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- Book details ---------- */
+
+.back-link { margin-bottom: 1.5rem; }
+
+.details {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 3rem;
+  align-items: start;
+}
+
+.details-cover { padding-bottom: 0.5rem; }
+
+.details-authors {
+  margin-bottom: 0.75rem;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  color: var(--ink-soft);
+}
+
+.rating-line {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+  color: var(--ink-soft);
+}
+
+.stars { display: inline-flex; gap: 1px; font-size: 1.15rem; line-height: 1; }
+.star { color: var(--cream-dark); }
+.star.on { color: var(--gold); }
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 0 0 1.25rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--cream-dark);
+  border-bottom: 1px solid var(--cream-dark);
+}
+
+.facts dt { font-size: 0.9rem; color: var(--ink-soft); }
+.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+.details-description { max-width: 40rem; }
+
+.details-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* ---------- Reviews ---------- */
+
+.reviews {
+  max-width: 44rem;
+  margin-top: 3.5rem;
+  padding-top: 2rem;
+  border-top: 3px solid var(--gold);
+}
+
+.empty-line { color: var(--ink-soft); }
+
+.review-list { margin: 0 0 2rem; padding: 0; list-style: none; }
+
+.review {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--cream-dark);
+}
+
+.review p { margin: 0.4rem 0 0; }
+
+.review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.review-date { font-size: 0.9rem; color: var(--ink-soft); }
+
+.review-form {
+  padding: 1.25rem;
+  background: var(--cream-light);
+  border: 1px solid var(--cream-dark);
+  border-top: 4px solid var(--burgundy);
+  border-radius: var(--radius);
+}
+
+.label-text { display: block; margin-bottom: 0.3rem; font-weight: 600; }
+
+.star-input { display: flex; gap: 0.15rem; }
+
+.star-btn {
+  padding: 0 0.15rem;
+  background: none;
+  border: 0;
+  color: var(--cream-dark);
+  font-size: 2rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.star-btn.on { color: var(--gold); }
+.star-btn:hover { color: var(--gold-dark); }
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 860px) {
+  .filters-grid { grid-template-columns: 1fr 1fr; }
+  .details { grid-template-columns: 1fr; gap: 1.5rem; }
+  .details-cover { max-width: 260px; }
+}
+
+@media (max-width: 520px) {
+  .filters-grid { grid-template-columns: 1fr; }
+  .book-grid { grid-template-columns: repeat(2, 1fr); gap: 2rem 1rem; }
+  .cover-title { font-size: 1rem; }
+  .cover-art { padding: 1rem 0.7rem 0.8rem 1rem; }
+}
