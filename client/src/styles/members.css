@@ -1,0 +1,57 @@
+/* ==========================================================
+   Member pages (step 6C): loans, reservations, fines, wishlist
+   ========================================================== */
+
+.page-sub { color: var(--ink-soft); margin: 0; }
+
+.member-page { padding-bottom: 3.5rem; }
+
+.section-gap { margin-top: 2.5rem; }
+
+.muted { color: var(--ink-soft); }
+
+.btn-small { padding: 0.35rem 0.8rem; font-size: 0.95rem; }
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 2px solid var(--cream-dark);
+}
+
+.tab {
+  margin-bottom: -2px;
+  padding: 0.6rem 1.1rem;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab:hover { color: var(--green-900); }
+
+.tab.on {
+  color: var(--green-900);
+  border-bottom-color: var(--burgundy);
+}
+
+.table td.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table td a { font-weight: 600; }
+
+.owed { font-size: 1.05rem; }
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.empty-state .btn { margin-top: 0.5rem; }

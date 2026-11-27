@@ -7,7 +7,12 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Catalog from './pages/Catalog';
 import BookDetails from './pages/BookDetails';
-import ComingSoon from './pages/ComingSoon';
+import MyLoans from './pages/MyLoans';
+import MyReservations from './pages/MyReservations';
+import MyFines from './pages/MyFines';
+import Wishlist from './pages/Wishlist';
+import StaffDesk from './pages/StaffDesk';
+import AdminPage from './pages/AdminPage';
 import NotFound from './pages/NotFound';
 
 const STAFF = ['librarian', 'admin'];
@@ -26,35 +31,17 @@ export default function App() {
           <Route path="/books" element={<Catalog />} />
           <Route path="/books/:id" element={<BookDetails />} />
 
-          {/* Member pages (step 6C) */}
-          <Route
-            path="/my-loans"
-            element={<ProtectedRoute><ComingSoon title="My loans" step="6C" /></ProtectedRoute>}
-          />
-          <Route
-            path="/my-reservations"
-            element={<ProtectedRoute><ComingSoon title="My reservations" step="6C" /></ProtectedRoute>}
-          />
-          <Route
-            path="/my-fines"
-            element={<ProtectedRoute><ComingSoon title="My fines" step="6C" /></ProtectedRoute>}
-          />
-          <Route
-            path="/wishlist"
-            element={<ProtectedRoute><ComingSoon title="My wishlist" step="6C" /></ProtectedRoute>}
-          />
+          {/* Member pages (login required) */}
+          <Route path="/my-loans" element={<ProtectedRoute><MyLoans /></ProtectedRoute>} />
+          <Route path="/my-reservations" element={<ProtectedRoute><MyReservations /></ProtectedRoute>} />
+          <Route path="/my-fines" element={<ProtectedRoute><MyFines /></ProtectedRoute>} />
+          <Route path="/wishlist" element={<ProtectedRoute><Wishlist /></ProtectedRoute>} />
 
-          {/* Staff desk (step 6D) */}
-          <Route
-            path="/staff"
-            element={<ProtectedRoute roles={STAFF}><ComingSoon title="Staff desk" step="6D" /></ProtectedRoute>}
-          />
+          {/* Staff desk: librarians and admins */}
+          <Route path="/staff" element={<ProtectedRoute roles={STAFF}><StaffDesk /></ProtectedRoute>} />
 
-          {/* Administration (step 6E) */}
-          <Route
-            path="/admin"
-            element={<ProtectedRoute roles={['admin']}><ComingSoon title="Administration" step="6E" /></ProtectedRoute>}
-          />
+          {/* Administration: admins only */}
+          <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminPage /></ProtectedRoute>} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

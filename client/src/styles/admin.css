@@ -1,0 +1,19 @@
+/* ==========================================================
+   Administration (step 6E)
+   ========================================================== */
+
+.role-select {
+  width: auto;
+  min-width: 9rem;
+  padding: 0.35rem 0.6rem;
+}
+
+.toolbar-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.toolbar-filter label { font-weight: 600; }
+
+.badge-role { text-transform: capitalize; }
