@@ -3,7 +3,7 @@ export default function Footer() {
     <footer className="footer">
       <div className="container">
         <p>
-          LibraNest, a Web Programming I project by Mario Abi Chahla, Charbel Francis and Alaa Awad.
+          LibraNest, your favorite e-library.
         </p>
       </div>
     </footer>

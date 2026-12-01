@@ -1,0 +1,30 @@
+#	Method	URL	Description	Access
+1	POST	/api/auth/register	Create a new account	Public
+2	POST	/api/auth/login	Log in and receive a token	Public
+3	POST	/api/auth/logout	Log out	Member
+4	GET	/api/auth/me	Get the logged-in user's profile	Member
+5	GET	/api/books	List books with search, filters, and pages	Public
+6	GET	/api/books/:id	One book with authors and reviews	Public
+7	POST	/api/books	Add a book	Librarian / Admin
+8	PUT	/api/books/:id	Update a book	Librarian / Admin
+9	DELETE	/api/books/:id	Delete a book	Librarian / Admin
+10	POST	/api/books/:id/reviews	Add or update a rating and review	Member
+11	GET	/api/categories	List categories	Public
+12	POST	/api/loans	Borrow a book	Member
+13	GET	/api/loans/my	My current and past loans	Member
+14	POST	/api/loans/:id/renew	Renew my loan once	Member
+15	GET	/api/loans	All loans (filter by status)	Librarian / Admin
+16	PUT	/api/loans/:id/return	Return a book and calculate the fine	Librarian / Admin
+17	POST	/api/reservations	Reserve an unavailable book	Member
+18	GET	/api/reservations/my	My reservations and queue place	Member
+19	DELETE	/api/reservations/:id	Cancel my reservation	Member
+20	GET	/api/fines/my	My fines	Member
+21	GET	/api/fines	All fines (paid or unpaid)	Librarian / Admin
+22	PUT	/api/fines/:id/pay	Mark a fine as paid	Librarian / Admin
+23	GET	/api/wishlist	My wishlist	Member
+24	POST	/api/wishlist	Add a book to my wishlist	Member
+25	DELETE	/api/wishlist/:bookId	Remove a book from my wishlist	Member
+26	GET	/api/admin/users	List and search users	Admin
+27	PUT	/api/admin/users/:id/role	Change a user's role	Admin
+28	GET	/api/admin/reports	Statistics, most borrowed, overdue loans	Librarian / Admin
+29	GET	/api/admin/audit-logs	Review the audit log	Admin
