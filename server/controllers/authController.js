@@ -12,12 +12,10 @@ function makeToken(user) {
   );
 }
 
-// POST /api/auth/register
 exports.register = async (req, res) => {
   try {
     const { full_name, email, password } = req.body;
 
-    // 1. Validate input (server-side)
     if (typeof full_name !== 'string' || typeof email !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ message: 'full_name, email and password are required' });
     }
@@ -36,10 +34,8 @@ exports.register = async (req, res) => {
       });
     }
 
-    // 2. Hash the password (never store the real one)
-    const hash = await bcrypt.hash(password, 10);
+    const hash = await bcrypt.hash(password, 10); // hashing lal password
 
-    // 3. Insert. The role is ALWAYS member here, the user cannot choose it.
     const result = await pool.query(
       `INSERT INTO users (role_id, full_name, email, password_hash)
        VALUES ((SELECT id FROM roles WHERE name = 'member'), $1, $2, $3)
@@ -57,7 +53,6 @@ exports.register = async (req, res) => {
   }
 };
 
-// POST /api/auth/login
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -77,7 +72,6 @@ exports.login = async (req, res) => {
     const user = result.rows[0];
     const passwordOk = user && (await bcrypt.compare(password, user.password_hash));
 
-    // Same message for "no such email" and "wrong password" on purpose
     if (!passwordOk) {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
@@ -93,14 +87,11 @@ exports.login = async (req, res) => {
   }
 };
 
-// POST /api/auth/logout
-// JWT tokens are stateless, so the real logout happens on the client
-// (React deletes the token). The server just confirms.
+
 exports.logout = (req, res) => {
   res.json({ message: 'Logged out. The client must delete the token.' });
 };
 
-// GET /api/auth/me
 exports.me = async (req, res) => {
   try {
     const result = await pool.query(

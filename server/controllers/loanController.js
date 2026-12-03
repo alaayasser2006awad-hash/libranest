@@ -2,15 +2,12 @@ const pool = require('../config/db');
 const rules = require('../config/rules');
 const { HttpError, parseId, withTransaction, handleError, lockBook } = require('../services/helpers');
 
-// Reused SQL pieces (a loan is "active" until it has a returned_at date)
 const STATUS_SQL = `CASE WHEN l.returned_at IS NOT NULL THEN 'returned'
                          WHEN l.due_date < CURRENT_DATE THEN 'overdue'
                          ELSE 'active' END`;
 const DAYS_OVERDUE_SQL = `CASE WHEN l.returned_at IS NULL AND l.due_date < CURRENT_DATE
                                THEN CURRENT_DATE - l.due_date ELSE 0 END`;
 
-// ---------- POST /api/loans  (any logged-in user) ----------
-// Body: { "book_id": 7 }
 exports.borrowBook = async (req, res) => {
   try {
     const bookId = parseId((req.body || {}).book_id);
@@ -18,10 +15,8 @@ exports.borrowBook = async (req, res) => {
     const userId = req.user.id;
 
     const loan = await withTransaction(async (client) => {
-      // Lock the book so two people cannot take the last copy at the same time
       const book = await lockBook(client, bookId);
 
-      // Rule 1: no unpaid fines
       const fines = await client.query(
         `SELECT 1 FROM fines f
          JOIN loans l ON l.id = f.loan_id
@@ -33,7 +28,6 @@ exports.borrowBook = async (req, res) => {
         throw new HttpError(409, 'You have unpaid fines. Please pay them before borrowing');
       }
 
-      // Rule 2: no overdue books
       const overdue = await client.query(
         `SELECT 1 FROM loans
          WHERE user_id = $1 AND returned_at IS NULL AND due_date < CURRENT_DATE
@@ -44,7 +38,6 @@ exports.borrowBook = async (req, res) => {
         throw new HttpError(409, 'You have an overdue book. Please return it before borrowing');
       }
 
-      // Rule 3: maximum number of active loans
       const active = await client.query(
         'SELECT COUNT(*)::int AS n FROM loans WHERE user_id = $1 AND returned_at IS NULL',
         [userId]
@@ -53,7 +46,6 @@ exports.borrowBook = async (req, res) => {
         throw new HttpError(409, `You can borrow at most ${rules.MAX_ACTIVE_LOANS} books at the same time`);
       }
 
-      // Rule 4: not already borrowing this book
       const same = await client.query(
         `SELECT 1 FROM loans l
          JOIN book_copies bc ON bc.id = l.copy_id
@@ -64,7 +56,6 @@ exports.borrowBook = async (req, res) => {
         throw new HttpError(409, 'You are already borrowing this book');
       }
 
-      // Rule 5: a copy must be available, and the reservation queue has priority
       const avail = await client.query(
         `SELECT COUNT(*)::int AS n FROM book_copies WHERE book_id = $1 AND status = 'available'`,
         [bookId]
@@ -80,10 +71,9 @@ exports.borrowBook = async (req, res) => {
          ORDER BY created_at, id`,
         [bookId]
       );
-      const position = queue.rows.findIndex((r) => r.user_id === userId); // -1 = not in the queue
+      const position = queue.rows.findIndex((r) => r.user_id === userId); 
 
       if (position === -1) {
-        // Not in the queue: only allowed if there are more copies than waiting members
         if (available <= queue.rows.length) {
           throw new HttpError(409, 'The available copies are held for members in the reservation queue');
         }
@@ -91,7 +81,6 @@ exports.borrowBook = async (req, res) => {
         throw new HttpError(409, 'Other members are ahead of you in the reservation queue');
       }
 
-      // Take a copy and create the loan with an automatic due date
       const copy = await client.query(
         `SELECT id FROM book_copies
          WHERE book_id = $1 AND status = 'available'
@@ -108,7 +97,6 @@ exports.borrowBook = async (req, res) => {
         [userId, copyId, rules.LOAN_DAYS]
       );
 
-      // If this member was in the queue, the reservation is now fulfilled
       if (position !== -1) {
         await client.query(`UPDATE reservations SET status = 'fulfilled' WHERE id = $1`, [queue.rows[position].id]);
       }
@@ -127,8 +115,6 @@ exports.borrowBook = async (req, res) => {
   }
 };
 
-// ---------- GET /api/loans/my  (any logged-in user) ----------
-// Optional: ?status=active or ?status=history
 exports.myLoans = async (req, res) => {
   try {
     const { status } = req.query;
@@ -160,8 +146,6 @@ exports.myLoans = async (req, res) => {
   }
 };
 
-// ---------- GET /api/loans  (librarian / admin) ----------
-// Optional: ?status=active | overdue | history
 exports.listLoans = async (req, res) => {
   try {
     const { status } = req.query;
@@ -193,7 +177,6 @@ exports.listLoans = async (req, res) => {
   }
 };
 
-// ---------- POST /api/loans/:id/renew  (the borrower) ----------
 exports.renewLoan = async (req, res) => {
   try {
     const loanId = parseId(req.params.id);
@@ -243,7 +226,6 @@ exports.renewLoan = async (req, res) => {
   }
 };
 
-// ---------- PUT /api/loans/:id/return  (librarian / admin) ----------
 exports.returnLoan = async (req, res) => {
   try {
     const loanId = parseId(req.params.id);
@@ -262,7 +244,6 @@ exports.returnLoan = async (req, res) => {
 
       await lockBook(client, book_id);
 
-      // Close the loan and count the overdue days (0 if returned on time)
       const updated = await client.query(
         `UPDATE loans
          SET returned_at = NOW()
@@ -273,17 +254,14 @@ exports.returnLoan = async (req, res) => {
       if (updated.rowCount === 0) throw new HttpError(409, 'This loan is already returned');
       const overdueDays = updated.rows[0].overdue_days;
 
-      // The copy goes back on the shelf
       await client.query(`UPDATE book_copies SET status = 'available' WHERE id = $1`, [copy_id]);
 
-      // Fine = overdue days x fine per day
       let fineAmount = 0;
       if (overdueDays > 0) {
         fineAmount = Math.round(overdueDays * rules.FINE_PER_DAY * 100) / 100;
         await client.query('INSERT INTO fines (loan_id, amount) VALUES ($1, $2)', [loanId, fineAmount]);
       }
 
-      // Tell the librarian if members are waiting for this book
       const waiting = await client.query(
         `SELECT COUNT(*)::int AS n FROM reservations WHERE book_id = $1 AND status = 'waiting'`,
         [book_id]

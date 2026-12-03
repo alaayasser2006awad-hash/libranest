@@ -1,12 +1,8 @@
--- LibraNest: 20 more sample books (run AFTER seed.sql)
--- Safe to run again: books with an existing ISBN are skipped.
-
 CREATE TEMP TABLE new_books (
     title TEXT, isbn TEXT, category TEXT, publisher TEXT,
     year INT, description TEXT, authors TEXT
 );
 
--- authors are separated by |
 INSERT INTO new_books VALUES
 ('Pride and Prejudice', '9780141439518', 'Fiction', 'Penguin Classics', 1813, 'Elizabeth Bennet and Mr Darcy learn to see past first impressions.', 'Jane Austen'),
 ('The Great Gatsby', '9780743273565', 'Fiction', 'Scribner', 1925, 'A portrait of ambition and illusion in 1920s New York.', 'F. Scott Fitzgerald'),
@@ -29,20 +25,17 @@ INSERT INTO new_books VALUES
 ('Matilda', '9780142410370', 'Children', 'Puffin', 1988, 'A gifted girl stands up to a cruel headmistress.', 'Roald Dahl'),
 ('Where the Wild Things Are', '9780060254926', 'Children', 'HarperCollins', 1963, 'Max sails to an island of wild things and becomes their king.', 'Maurice Sendak');
 
--- 1. New authors
 INSERT INTO authors (name)
 SELECT DISTINCT trim(a)
 FROM new_books, unnest(string_to_array(authors, '|')) AS a
 WHERE NOT EXISTS (SELECT 1 FROM authors x WHERE LOWER(x.name) = LOWER(trim(a)));
 
--- 2. Books
 INSERT INTO books (title, isbn, category_id, publisher, publication_year, description)
 SELECT nb.title, nb.isbn, c.id, nb.publisher, nb.year, nb.description
 FROM new_books nb
 JOIN categories c ON c.name = nb.category
 ON CONFLICT (isbn) DO NOTHING;
 
--- 3. Book <-> author links
 INSERT INTO book_authors (book_id, author_id)
 SELECT b.id, au.id
 FROM new_books nb
@@ -51,7 +44,6 @@ CROSS JOIN LATERAL unnest(string_to_array(nb.authors, '|')) AS a
 JOIN authors au ON LOWER(au.name) = LOWER(trim(a))
 ON CONFLICT DO NOTHING;
 
--- 4. Copies: 2 to 4 for every book that has none yet
 INSERT INTO book_copies (book_id)
 SELECT b.id
 FROM books b

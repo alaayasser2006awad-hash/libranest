@@ -1,11 +1,6 @@
--- LibraNest seed data (PostgreSQL)
--- Run this ONCE, after schema.sql. The admin user is created separately by seed-admin.js
-
--- Categories
 INSERT INTO categories (name) VALUES
 ('Fiction'), ('Science'), ('History'), ('Technology'), ('Philosophy'), ('Children');
 
--- Authors
 INSERT INTO authors (name) VALUES
 ('George Orwell'),
 ('Harper Lee'),
@@ -17,7 +12,6 @@ INSERT INTO authors (name) VALUES
 ('Andrew Hunt'),
 ('David Thomas');
 
--- Books
 INSERT INTO books (title, isbn, category_id, publisher, publication_year, description) VALUES
 ('1984', '9780451524935', (SELECT id FROM categories WHERE name='Fiction'), 'Signet Classics', 1949, 'A dystopian novel about surveillance and totalitarian control.'),
 ('To Kill a Mockingbird', '9780061120084', (SELECT id FROM categories WHERE name='Fiction'), 'Harper Perennial', 1960, 'A story of justice and prejudice in the American South.'),
@@ -28,7 +22,6 @@ INSERT INTO books (title, isbn, category_id, publisher, publication_year, descri
 ('The Prophet', '9780394404288', (SELECT id FROM categories WHERE name='Philosophy'), 'Knopf', 1923, 'Poetic essays on life, love and freedom.'),
 ('The Little Prince', '9780156012195', (SELECT id FROM categories WHERE name='Children'), 'Harcourt', 1943, 'A young prince travels the universe and learns about life.');
 
--- Book <-> Author links (many-to-many)
 INSERT INTO book_authors (book_id, author_id) VALUES
 ((SELECT id FROM books WHERE title='1984'), (SELECT id FROM authors WHERE name='George Orwell')),
 ((SELECT id FROM books WHERE title='To Kill a Mockingbird'), (SELECT id FROM authors WHERE name='Harper Lee')),
@@ -40,11 +33,9 @@ INSERT INTO book_authors (book_id, author_id) VALUES
 ((SELECT id FROM books WHERE title='The Prophet'), (SELECT id FROM authors WHERE name='Khalil Gibran')),
 ((SELECT id FROM books WHERE title='The Little Prince'), (SELECT id FROM authors WHERE name='Antoine de Saint-Exupery'));
 
--- Copies: 3 copies for every book...
 INSERT INTO book_copies (book_id)
 SELECT id FROM books, generate_series(1, 3);
 
--- ...except "The Prophet", which gets only 1 copy (handy for testing reservations)
 DELETE FROM book_copies
 WHERE id IN (
     SELECT id FROM book_copies

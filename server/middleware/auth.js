@@ -1,6 +1,5 @@
 const jwt = require('jsonwebtoken');
 
-// Checks that the request has a valid token
 function verifyToken(req, res, next) {
   const header = req.headers.authorization || '';
   const [scheme, token] = header.split(' ');
@@ -10,14 +9,13 @@ function verifyToken(req, res, next) {
   }
 
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET); // { id, role }
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
     next();
   } catch (err) {
     return res.status(401).json({ message: 'Invalid or expired token' });
   }
 }
 
-// Checks that the logged-in user has one of the allowed roles
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {

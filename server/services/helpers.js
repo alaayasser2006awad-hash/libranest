@@ -1,6 +1,5 @@
 const pool = require('../config/db');
 
-// An error that carries an HTTP status (for example 409)
 class HttpError extends Error {
   constructor(status, message) {
     super(message);
@@ -13,7 +12,6 @@ function parseId(value) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-// Runs several queries as ONE unit: all succeed, or none are saved
 async function withTransaction(work) {
   const client = await pool.connect();
   try {
@@ -28,8 +26,7 @@ async function withTransaction(work) {
     client.release();
   }
 }
-
-// Locks a book row so two requests cannot take the last copy at the same time
+//ma fihon yekhdo ekhir kteb b nafs l waet
 async function lockBook(client, bookId) {
   const result = await client.query('SELECT id, title FROM books WHERE id = $1 FOR UPDATE', [bookId]);
   if (result.rows.length === 0) throw new HttpError(404, 'Book not found');

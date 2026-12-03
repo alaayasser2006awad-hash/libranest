@@ -1,5 +1,3 @@
-// One place that talks to the backend.
-// The backend address can be changed with VITE_API_URL in a .env file.
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const TOKEN_KEY = 'libranest_token';
 
@@ -15,9 +13,7 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-// Usage: api('/books?title=clean')
-//        api('/loans', { method: 'POST', body: { book_id: 7 } })
-// Sends the login token automatically. Throws an Error with the server's message.
+
 export async function api(path, { method = 'GET', body, auth = true } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -40,7 +36,6 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
   try {
     data = await response.json();
   } catch {
-    // the response had no JSON body
   }
 
   if (!response.ok) {

@@ -1,5 +1,3 @@
--- LibraNest schema (PostgreSQL)
-
 CREATE TABLE roles (
     id   SERIAL PRIMARY KEY,
     name VARCHAR(20) NOT NULL UNIQUE
@@ -35,14 +33,12 @@ CREATE TABLE books (
     cover_image      VARCHAR(255)
 );
 
--- many-to-many: books <-> authors
 CREATE TABLE book_authors (
     book_id   INT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
     author_id INT NOT NULL REFERENCES authors(id) ON DELETE CASCADE,
     PRIMARY KEY (book_id, author_id)
 );
 
--- one-to-many: a book has many copies
 CREATE TABLE book_copies (
     id      SERIAL PRIMARY KEY,
     book_id INT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
@@ -50,7 +46,6 @@ CREATE TABLE book_copies (
             CHECK (status IN ('available', 'borrowed'))
 );
 
--- one-to-many: a user has many loans
 CREATE TABLE loans (
     id          SERIAL PRIMARY KEY,
     user_id     INT NOT NULL REFERENCES users(id),
@@ -103,10 +98,8 @@ CREATE TABLE audit_logs (
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
--- Seed data
 INSERT INTO roles (name) VALUES ('member'), ('librarian'), ('admin');
 
--- A member can have only one WAITING reservation per book (added in Phase 4)
 CREATE UNIQUE INDEX one_waiting_reservation_per_user_book
 ON reservations (user_id, book_id)
 WHERE status = 'waiting';
